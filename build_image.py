@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build entry.png: one-image summary of 4 December 2026 world news.
+"""Build entry.png v2: dense one-image summary of 4 December 2026 news.
 
-Local build step only (Pillow). The sandbox entrypoint is main.py,
-which copies the finished entry.png into the output directory.
-Layout: masthead + date, one big Hormuz scene, a 2x2 panel grid,
-an ALSO TODAY strip and a source footer. Flat editorial style.
+Local build step only (Pillow). Sandbox entrypoint main.py copies the
+finished entry.png into the output directory. Layout v2 (dense):
+masthead + big date, a compact Hormuz hero scene (~30% with its
+headline), a 3x3 panel grid (9 stories), a 3-line ALSO TODAY strip
+and a source footer. 13 stories in total, flat editorial style.
 """
 
 from PIL import Image, ImageDraw, ImageFont
@@ -16,7 +17,7 @@ SEA = (18, 58, 86)
 SAND = (227, 201, 143)
 RED = (192, 57, 43)
 TEAL = (14, 124, 123)
-AMBER = (214, 138, 20)
+AMBER = (198, 122, 14)
 INK = (26, 26, 26)
 MUTED = (96, 86, 70)
 WHITE = (255, 255, 255)
@@ -24,13 +25,16 @@ CARD = (255, 253, 248)
 ORANGE = (240, 120, 30)
 YELLOW = (250, 200, 60)
 SMOKE = (120, 120, 125)
+GREEN = (46, 125, 50)
+PURPLE = (94, 53, 177)
 
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+MIN_FONT = 16  # no text below this size except the source footer
 
 
 def font(size, bold=True):
-    return ImageFont.truetype(BOLD if bold else REG, size)
+    return ImageFont.truetype(BOLD if bold else REG, max(size, 10))
 
 
 def text_w(draw, text, fnt):
@@ -40,7 +44,7 @@ def text_w(draw, text, fnt):
 
 def fit(draw, text, max_w, size, bold=True):
     """Shrink the font until the text fits max_w pixels."""
-    while size > 10 and text_w(draw, text, font(size, bold)) > max_w:
+    while size > MIN_FONT and text_w(draw, text, font(size, bold)) > max_w:
         size -= 2
     return font(size, bold)
 
@@ -64,76 +68,104 @@ def wrap(draw, text, fnt, max_w):
     return lines
 
 
-def draw_mine(draw, x, y, r=10):
+def draw_mine(draw, x, y, r=9):
     for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]:
-        draw.line([(x, y), (x + dx * (r + 7), y + dy * (r + 7))], fill=(15, 15, 18), width=4)
+        draw.line([(x, y), (x + dx * (r + 6), y + dy * (r + 6))], fill=(15, 15, 18), width=4)
     draw.ellipse([x - r, y - r, x + r, y + r], fill=(15, 15, 18))
 
 
 def draw_tanker(draw, cx, cy, s=1.0, fire=False):
     """Flat side-view oil tanker centred on (cx, cy)."""
-    hull_w, hull_h = 210 * s, 34 * s
+    hull_w, hull_h = 200 * s, 32 * s
     x0, y0 = cx - hull_w / 2, cy - hull_h / 2
-    hull = [(x0, y0), (x0 + hull_w - 26 * s, y0), (x0 + hull_w, y0 + hull_h * 0.55),
-            (x0 + hull_w - 30 * s, y0 + hull_h), (x0 + 14 * s, y0 + hull_h), (x0, y0 + hull_h * 0.5)]
+    hull = [(x0, y0), (x0 + hull_w - 24 * s, y0), (x0 + hull_w, y0 + hull_h * 0.55),
+            (x0 + hull_w - 28 * s, y0 + hull_h), (x0 + 13 * s, y0 + hull_h), (x0, y0 + hull_h * 0.5)]
     draw.polygon(hull, fill=(140, 32, 28))
-    draw.rectangle([x0 + 8 * s, y0 - 8 * s, x0 + hull_w - 34 * s, y0], fill=(90, 90, 96))
-    draw.rectangle([x0 + 10 * s, y0 - 34 * s, x0 + 40 * s, y0 - 8 * s], fill=WHITE)
-    draw.rectangle([x0 + 14 * s, y0 - 30 * s, x0 + 36 * s, y0 - 20 * s], fill=NAVY)
-    draw.rectangle([x0 + 44 * s, y0 - 26 * s, x0 + 54 * s, y0 - 8 * s], fill=(60, 60, 66))
+    draw.rectangle([x0 + 8 * s, y0 - 8 * s, x0 + hull_w - 32 * s, y0], fill=(90, 90, 96))
+    draw.rectangle([x0 + 10 * s, y0 - 32 * s, x0 + 38 * s, y0 - 8 * s], fill=WHITE)
+    draw.rectangle([x0 + 14 * s, y0 - 28 * s, x0 + 34 * s, y0 - 19 * s], fill=NAVY)
+    draw.rectangle([x0 + 42 * s, y0 - 24 * s, x0 + 51 * s, y0 - 8 * s], fill=(60, 60, 66))
     if fire:
-        fx, fy = cx + 20 * s, y0 - 10 * s
-        for i, (r, col) in enumerate([(34, ORANGE), (24, (245, 160, 40)), (15, YELLOW)]):
-            draw.ellipse([fx - r * s, fy - (r + 26) * s + i * 6 * s, fx + r * s, fy + 8 * s], fill=col)
+        fx, fy = cx + 18 * s, y0 - 9 * s
+        for i, (r, col) in enumerate([(30, ORANGE), (21, (245, 160, 40)), (13, YELLOW)]):
+            draw.ellipse([fx - r * s, fy - (r + 22) * s + i * 5 * s, fx + r * s, fy + 7 * s], fill=col)
         for i in range(3):
-            r = (9 + i * 4) * s
-            sx, sy = fx + 12 * s + i * 15 * s, fy - (52 + i * 15) * s
+            r = (8 + i * 3) * s
+            sx, sy = fx + 10 * s + i * 13 * s, fy - (44 + i * 12) * s
             draw.ellipse([sx - r, sy - r, sx + r, sy + r], fill=SMOKE)
 
 
 def draw_scene(draw, box):
+    """Compact Hormuz hero scene for the dense v2 layout."""
     x0, y0, x1, y1 = box
-    draw.rounded_rectangle(box, radius=18, fill=SEA)
-    iran = [(x0, y0), (x0 + 520, y0), (x0 + 390, y0 + 104), (x0 + 260, y0 + 134), (x0, y0 + 164)]
-    oman = [(x1, y1), (x1, y0 + 104), (x1 - 182, y0 + 134), (x1 - 282, y0 + 204), (x1 - 422, y1)]
+    draw.rounded_rectangle(box, radius=16, fill=SEA)
+    iran = [(x0, y0), (x0 + 500, y0), (x0 + 380, y0 + 74), (x0 + 250, y0 + 96), (x0, y0 + 118)]
+    oman = [(x1, y1), (x1, y0 + 70), (x1 - 170, y0 + 92), (x1 - 270, y0 + 146), (x1 - 410, y1)]
     draw.polygon(iran, fill=SAND)
     draw.polygon(oman, fill=SAND)
-    draw.text((x0 + 70, y0 + 26), "IRAN", font=font(32), fill=NAVY)
-    draw.text((x1 - 150, y1 - 58), "OMAN", font=font(32), fill=NAVY)
-    draw_tanker(draw, x0 + 400, y0 + 162, s=1.0, fire=True)
-    draw_tanker(draw, x0 + 660, y0 + 110, s=0.62)
-    draw_tanker(draw, x0 + 230, y0 + 214, s=0.55)
-    draw_mine(draw, x0 + 545, y0 + 198)
-    draw_mine(draw, x0 + 735, y0 + 152, r=8)
-    draw_mine(draw, x0 + 320, y0 + 196, r=8)
-    # turn-back arrow near the second tanker
-    ax, ay = x0 + 720, y0 + 110
-    draw.arc([ax - 46, ay - 30, ax + 46, ay + 30], start=300, end=140, fill=WHITE, width=6)
-    draw.polygon([(ax - 44, ay + 18), (ax - 24, ay + 26), (ax - 40, ay + 38)], fill=WHITE)
-    for wx, wy in [(x0 + 110, y0 + 216), (x0 + 560, y0 + 238), (x0 + 830, y0 + 56)]:
-        draw.arc([wx, wy, wx + 56, wy + 18], start=0, end=180, fill=(140, 190, 215), width=4)
-    label = "STRAIT OF HORMUZ"
-    centered(draw, x0 + 360, y1 - 44, label, font(28), WHITE)
+    draw.text((x0 + 62, y0 + 16), "IRAN", font=font(28), fill=NAVY)
+    draw.text((x1 - 138, y1 - 48), "OMAN", font=font(28), fill=NAVY)
+    draw_tanker(draw, x0 + 390, y0 + 102, s=0.92, fire=True)
+    draw_tanker(draw, x0 + 650, y0 + 72, s=0.56)
+    draw_tanker(draw, x0 + 220, y0 + 132, s=0.5)
+    draw_mine(draw, x0 + 530, y0 + 124)
+    draw_mine(draw, x0 + 720, y0 + 98, r=7)
+    draw_mine(draw, x0 + 315, y0 + 122, r=7)
+    ax, ay = x0 + 708, y0 + 72
+    draw.arc([ax - 40, ay - 26, ax + 40, ay + 26], start=300, end=140, fill=WHITE, width=5)
+    draw.polygon([(ax - 38, ay + 15), (ax - 21, ay + 22), (ax - 35, ay + 32)], fill=WHITE)
+    for wx, wy in [(x0 + 105, y0 + 138), (x0 + 545, y0 + 150), (x0 + 815, y0 + 36)]:
+        draw.arc([wx, wy, wx + 50, wy + 16], start=0, end=180, fill=(140, 190, 215), width=4)
+    centered(draw, x0 + 350, y1 - 38, "STRAIT OF HORMUZ", font(25), WHITE)
 
 
 def draw_panel(draw, box, tag, color, title, fact, big):
+    """One dense-grid panel: tag, bold title, one fact, big number."""
     x0, y0, x1, y1 = box
-    draw.rounded_rectangle(box, radius=14, fill=CARD, outline=(216, 204, 178), width=2)
-    draw.rectangle([x0, y0 + 10, x0 + 9, y1 - 10], fill=color)
-    tx = x0 + 24
-    draw.text((tx, y0 + 10), tag, font=font(17), fill=color)
-    big_f = fit(draw, big, 150, 46)
+    draw.rounded_rectangle(box, radius=12, fill=CARD, outline=(216, 204, 178), width=2)
+    draw.rectangle([x0, y0 + 8, x0 + 8, y1 - 8], fill=color)
+    tx = x0 + 20
+    draw.text((tx, y0 + 7), tag, font=font(16), fill=color)
+    big_f = fit(draw, big, 104, 30)
     bw = text_w(draw, big, big_f)
-    draw.text((x1 - 18 - bw, y0 + 34), big, font=big_f, fill=color)
-    title_f = font(30)
-    ty = y0 + 32
-    for line in wrap(draw, title, title_f, (x1 - tx) - 170)[:2]:
+    draw.text((x1 - 14 - bw, y0 + 26), big, font=big_f, fill=color)
+    title_f = font(26)
+    ty = y0 + 28
+    for line in wrap(draw, title, title_f, (x1 - tx) - bw - 26)[:2]:
         draw.text((tx, ty), line, font=title_f, fill=NAVY)
-        ty += 34
-    fact_f = font(20, bold=False)
-    for line in wrap(draw, fact, fact_f, (x1 - tx) - 16)[:2]:
-        draw.text((tx, ty + 4), line, font=fact_f, fill=INK)
-        ty += 25
+        ty += 29
+    fact_f = font(17, bold=False)
+    for line in wrap(draw, fact, fact_f, (x1 - tx) - 14)[:2]:
+        draw.text((tx, ty + 3), line, font=fact_f, fill=INK)
+        ty += 21
+
+
+PANELS = [
+    ("EUROPE · WAR", RED, "44 of 71 Drones Downed",
+     "Ukraine stopped 44 of 71 Russian drones; 12 places hit.", "44/71"),
+    ("AMERICAS · POLITICS", TEAL, "González Returns Home",
+     "Opposition leader, 77, back after 2+ years in exile.", "77"),
+    ("CLIMATE · WORLD", AMBER, "Strongest El Niño Ever",
+     "WMO: strongest since 1950; Pacific +3.7°C, peak Dec–Jan.", "+3.7°"),
+    ("SPACE · SCIENCE", NAVY, "Clipper Skims Earth",
+     "Europa Clipper passed 3,200 km away; Jupiter in 2030.", "2030"),
+    ("TECH · AMERICAS", PURPLE, "TSMC +$100B",
+     "Phoenix chip campus grows to $365B with Trump attending.", "$365B"),
+    ("ECONOMY · WORLD", GREEN, "OECD Raises Growth",
+     "World growth seen at 3.2% in 2026, up from 2.9%.", "3.2%"),
+    ("ASIA · DISASTER", RED, "3,915 Declared Dead",
+     "Nepal: 3,915 August-flood missing declared dead.", "3,915"),
+    ("AFRICA · POLITICS", TEAL, "Ex-Leader Wanted",
+     "Madagascar seeks Rajoelina over 5 jets sent to Iran.", "5 JETS"),
+    ("OCEANIA · CLIMATE", AMBER, "Sydney Hits 40°C",
+     "First summer heatwave; total fire bans in force.", "40°C"),
+]
+
+ALSO_TODAY = [
+    "MARKETS — AI fears hit stocks: Korea's Kospi −5%, Bitcoin ≈ $51,500, a 2-year low",
+    "SPORT — U-17 World Cup: Brazil 2–0 Morocco · Spain 1–0 Ireland · Italy 2–0 Belgium",
+    "G20 — Trump: Putin likely skips Florida summit Dec 14–15; Lavrov leads Russia",
+]
 
 
 def build(path="entry.png"):
@@ -142,50 +174,36 @@ def build(path="entry.png"):
     cx = W / 2
 
     # masthead
-    centered(d, cx, 22, "W O R L D   N E W S", font(30), RED)
+    centered(d, cx, 16, "W O R L D   N E W S", font(28), RED)
     date = "FRIDAY, 4 DECEMBER 2026"
-    centered(d, cx, 58, date, fit(d, date, 940, 76), NAVY)
-    d.rectangle([42, 152, 982, 158], fill=RED)
+    centered(d, cx, 50, date, fit(d, date, 940, 72), NAVY)
+    d.rectangle([42, 138, 982, 144], fill=RED)
 
-    # main story
-    draw_scene(d, (42, 176, 982, 450))
+    # hero story (scene + headline ≈ 30% of the page height)
+    draw_scene(d, (42, 156, 982, 336))
     title = "3 TANKERS HIT MINES IN HORMUZ"
-    centered(d, cx, 462, title, fit(d, title, 940, 62), NAVY)
-    sub = "Iran says 3 oil tankers exploded and burned; 2 more turned back"
-    centered(d, cx, 532, sub, fit(d, sub, 940, 26, bold=False), INK)
-    note = "Reuters could not independently verify the report"
-    centered(d, cx, 556, note, font(19, bold=False), MUTED)
+    centered(d, cx, 344, title, fit(d, title, 940, 52), NAVY)
+    sub = "Iran says 3 oil tankers exploded and burned; 2 more turned back."
+    centered(d, cx, 404, sub, fit(d, sub, 940, 22, bold=False), INK)
+    note = "Reuters could not independently verify the report."
+    centered(d, cx, 430, note, font(18, bold=False), MUTED)
 
-    # 2x2 panels
-    panels = [
-        ("EUROPE · WAR", RED, "44 of 71 Drones Downed",
-         "Ukraine says defences stopped 44 of 71 Russian drones; hits at 12 places.", "44/71"),
-        ("AMERICAS · POLITICS", TEAL, "González Returns Home",
-         "Venezuela's opposition leader, 77, flew back from Spain after 2+ years in exile.", "2+ YRS"),
-        ("CLIMATE · WORLD", AMBER, "Strongest El Niño Ever",
-         "WMO: strongest since 1950; peak Dec–Jan, near-100% to March 2027.", "+3.7°C"),
-        ("SPACE · SCIENCE", NAVY, "Clipper Skims Past Earth",
-         "NASA's Europa Clipper flew 3,200 km from Earth, bound for Jupiter in 2030.", "2030"),
-    ]
-    pw, ph, gap = 462, 156, 12
-    for i, (tag, color, ptitle, fact, big) in enumerate(panels):
-        px = 42 + (i % 2) * (pw + gap)
-        py = 580 + (i // 2) * (ph + gap)
+    # 3x3 dense panel grid
+    pw, ph, gap = 306, 136, 9
+    for i, (tag, color, ptitle, fact, big) in enumerate(PANELS):
+        px = 42 + (i % 3) * (pw + gap)
+        py = 454 + (i // 3) * (ph + gap)
         draw_panel(d, (px, py, px + pw, py + ph), tag, color, ptitle, fact, big)
 
-    # also today
-    ay = 580 + 2 * ph + gap + 14
-    d.text((42, ay), "ALSO TODAY", font=font(20), fill=RED)
-    lines = [
-        "ECONOMY — Markets slide on AI fears: Korea's Kospi −5%, Bitcoin ≈ $51,500, a 2-year low",
-        "SPORT — U-17 World Cup, Qatar: Brazil 2–0 Morocco · Spain 1–0 Ireland · Italy 2–0 Belgium",
-    ]
-    for j, line in enumerate(lines):
-        d.text((42, ay + 28 + j * 27), line, font=fit(d, line, 940, 21, bold=False), fill=INK)
+    # also today strip (3 short items)
+    ay = 454 + 3 * ph + 2 * gap + 8
+    d.text((42, ay), "ALSO TODAY", font=font(19), fill=RED)
+    for j, line in enumerate(ALSO_TODAY):
+        d.text((42, ay + 25 + j * 23), line, font=fit(d, line, 940, 19, bold=False), fill=INK)
 
-    footer = "Reported 4 Dec 2026 · Sources: Reuters · AP · WMO · Ukrainska Pravda · Anadolu · The Daily Star"
-    centered(d, cx, 994, footer, fit(d, footer, 940, 15, bold=False), MUTED)
-    d.rectangle([0, 1014, W, H], fill=NAVY)
+    footer = "Reported 4 Dec 2026 · Sources: Reuters · AP · WMO · NASA · OECD · Ukrainska Pravda"
+    centered(d, cx, 986, footer, fit(d, footer, 940, 15, bold=False), MUTED)
+    d.rectangle([0, 1010, W, H], fill=NAVY)
 
     img.save(path, optimize=True)
     return path
